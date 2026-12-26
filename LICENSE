@@ -1,0 +1,57 @@
+Prism (프리즘) — Copyright (c) 2026 lackoy. All rights reserved.
+
+1. The Prism app
+   You may download, install and use the Prism app, as published by the copyright
+   holder, free of charge, for personal, educational and commercial purposes.
+   You may not redistribute, sell or rent the app, or publish a modified version of
+   it, without prior written permission. Linking to the official download page is fine.
+
+2. Your work
+   The circuits, firmware, enclosures, tests and files you make with Prism are yours.
+   Prism claims no rights in them. The example projects that come with the app may be
+   used, changed and shared freely, also as part of your own work.
+
+3. Source code
+   No right to use, copy, modify, publish or distribute the source code of Prism is
+   granted, except with prior written permission.
+
+4. Third-party software
+   Prism contains software by others under their own licences, listed in
+   THIRD_PARTY_LICENSES.txt. Those licences apply to that software and nothing here
+   limits the rights they give you. This includes modifying the libraries under the
+   GNU LGPL for your own use, and reverse engineering for debugging such modifications.
+
+5. No warranty
+   The software is provided "as is", without warranty of any kind. A simulation can
+   differ from real hardware: check your circuit before you power it. To the extent
+   the law allows, the copyright holder is not liable for any damage from using Prism.
+
+----------------------------------------------------------------------------------
+
+Prism (프리즘) — Copyright (c) 2026 lackoy. 모든 권리 보유.
+
+1. Prism 앱
+   저작권자가 공개한 Prism 앱은 개인, 교육, 상업 목적으로 무료로 내려받아 설치하고
+   사용할 수 있습니다. 사전 서면 허락 없이 앱을 재배포, 판매, 대여하거나 수정본을
+   공개할 수 없습니다. 공식 내려받기 페이지를 링크하는 것은 괜찮습니다.
+
+2. 사용자가 만든 것
+   Prism으로 만든 회로, 펌웨어, 케이스, 시험, 파일은 사용자의 것입니다. Prism은
+   여기에 어떤 권리도 주장하지 않습니다. 앱에 들어 있는 예제 프로젝트는 자유롭게
+   쓰고, 고치고, 공유할 수 있으며 자신의 작업물에 넣어도 됩니다.
+
+3. 소스 코드
+   사전 서면 허락 없이는 Prism 소스 코드를 사용, 복사, 수정, 게시, 배포할 권리가
+   부여되지 않습니다.
+
+4. 다른 사람의 소프트웨어
+   Prism에는 각자의 라이선스를 따르는 소프트웨어가 들어 있으며, 목록은
+   THIRD_PARTY_LICENSES.txt에 있습니다. 그 소프트웨어에는 해당 라이선스가 적용되고,
+   이 문서는 그 라이선스가 주는 권리를 제한하지 않습니다. GNU LGPL 라이브러리를
+   직접 쓰려고 수정하는 것과, 그 수정을 디버깅하기 위한 리버스 엔지니어링도
+   여기에 포함됩니다.
+
+5. 보증 없음
+   이 소프트웨어는 어떠한 보증 없이 "있는 그대로" 제공됩니다. 시뮬레이션은 실제
+   하드웨어와 다를 수 있으니 전원을 넣기 전에 회로를 확인하세요. 법이 허용하는
+   범위에서 저작권자는 Prism 사용으로 생긴 손해에 책임지지 않습니다.
