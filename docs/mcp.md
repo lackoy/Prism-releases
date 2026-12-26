@@ -4,8 +4,6 @@
 
 Each tool call is forwarded as one JSON line (`{"id", "server": "prism", "tool", "args"}`) over the owner-only unix socket opened by the running Prism app, and the app's reply is returned as the `tools/call` result. Every edit is recorded in the app's `History` as one undo step (`⌘Z`).
 
-Golden tool schema (19 tools): `docs/mcp-tools.json`.
-
 ---
 
 ## Setup (one registration)
@@ -16,17 +14,12 @@ Golden tool schema (19 tools): `docs/mcp-tools.json`.
 2. Review the allowed edit scopes (**회로 편집**, **케이스 편집**) and click **지금 연결**.
 3. Start a new Claude Code session.
 
-Clicking **지금 연결** automatically removes legacy `prism-viewer` / `prism-agent` entries if present, registers a single `prism` entry (`--scope user`), and never touches other MCP servers.
+Clicking **지금 연결** registers one `prism` entry (`--scope user`) and leaves your other MCP servers as they are.
 
 ### Manual: Claude Code CLI
 
 ```sh
-# Packaged app:
 claude mcp add --scope user prism -- /Applications/Prism.app/Contents/MacOS/prism mcp
-
-# Dev build:
-cargo build -p simhub
-claude mcp add --scope user prism -- <repo>/target/debug/prism mcp
 ```
 
 ### Manual: Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`)
@@ -132,28 +125,3 @@ Run logs shown to the AI (`sim_log`, `sim_wait`) include Wi-Fi SSIDs and TCP hos
 ## Case frame
 
 **Case frame:** Millimetres. `x` right, `y` down (as in the editor), `z` up; origin at top-left corner of interior floor. Face coordinates `[u, v]`: `top` `[x, y]`; `±x` `[y, z]`; `±y` `[x, z]`. Panel parts: `at` is `[position along wall, height above floor]`.
-
----
-
-## Migrating from `prism-viewer` / `prism-agent`
-
-Previously, Prism registered three separate servers (`prism`, `prism-viewer`, `prism-agent`). They are now unified into `prism` (`prism mcp`):
-
-- **Claude Code:** Open **파일 → AI 연결 → Claude Code에 연결** in Prism and click **지금 연결** (or run `claude mcp remove --scope user prism-viewer && claude mcp remove --scope user prism-agent` manually).
-- **Claude Desktop:** Remove `"prism-viewer"` and `"prism-agent"` from `claude_desktop_config.json`, keeping only `"prism"`.
-- **Transitional aliases:** `prism mcp viewer` and `prism mcp agent` still work during the transition—they print a deprecation notice to `stderr` and run the same unified 19-tool `prism` server with your in-app scopes.
-
-## Tool names before 0.1.0
-
-The 40 earlier tools are now 19. A session that was open during the update still has the old names: start a new one.
-
-| Earlier | Now |
-| --- | --- |
-| `prism_status` | `project_info` |
-| `circuit_undo`, `circuit_redo` | `circuit_edit` with `action` |
-| `sim_start`, `sim_pause`, `sim_resume`, `sim_step`, `sim_stop` | `sim_control` with `action` |
-| `sim_status` | `sim_state` |
-| `sim_timeline`, `sim_bus_log` | `sim_log` with `view` |
-| `circuit_get`, `enclosure_check`, `enclosure_profiles` | `enclosure_get` (with `include`) |
-| `enclosure_create`, `enclosure_place`, `enclosure_set_params`, `enclosure_set_profile`, `enclosure_add_ops`, `enclosure_update_op`, `enclosure_remove_ops`, `enclosure_restore_auto` | `enclosure_edit` with `action` |
-| `enclosure_export_print` | `enclosure_export` |

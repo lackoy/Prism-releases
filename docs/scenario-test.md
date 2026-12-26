@@ -2,7 +2,8 @@
 
 `prism test` runs declarative scenario tests (`.prism-test.json`) headlessly against a Prism project on the deterministic virtual clock. Assertions are evaluated in a streaming fashion inside the hub run loop on every `EventLog` event and every electrical `Outcome` (never relying on 50 ms UI snapshots or wall-clock timing).
 
-Implementation: `hub/src/scenario_test/`. Examples: `examples/scenario-test/`.
+Inside the app, the **시험** tab runs the same files. On the command line `prism` is
+`/Applications/Prism.app/Contents/MacOS/prism`. Each example project of the app holds a test file.
 
 ## CLI
 
@@ -86,7 +87,7 @@ prism test <file_or_dir>... \
 
 ### Steps
 
-Each step specifies **either** `atS` (finite seconds `>= 0`) **or** `atMs` (integer milliseconds), never both, plus one or more standard scenario actions (`button`, `light`, `part`, `replace`, `pin`, `motion`, `csi`, `routerPower`). All identifiers must match `^[A-Za-z0-9_]+$`, all numbers must be finite, and forbidden fields (`sdDir`, `partsDirs`, `hostPc`) are rejected.
+Each step specifies **either** `atS` (finite seconds `>= 0`) **or** `atMs` (integer milliseconds), never both, plus one or more standard scenario actions (`button`, `light`, `part`, `replace`, `pin`, `routerPower`). All identifiers must match `^[A-Za-z0-9_]+$`, all numbers must be finite, and forbidden fields (`sdDir`, `partsDirs`, `hostPc`) are rejected.
 
 ### Assertions
 
@@ -106,6 +107,9 @@ Each assertion has:
 | `net` | `terminal` (`"<id>.<pin>"`) or `net`, `voltageV` | Voltage of the net containing the terminal or net name |
 | `serial` | `board`, optional `contains`, `regex`, `equals`, `count` | Board `serial` log lines |
 | `event` | `kind`, optional `board`, `part`, `match` (`{key: value}`), `count` | Any hub `EventLog` event |
+| `i2c` | `board`, `addr` (`"0x3C"`), optional `dir` (`"read"`/`"write"`), `txHexPrefix`, `rxHexPrefix`, `status`, `count` | I2C transactions of the board |
+| `spi` | `board`, optional `part` (the selected one), `txHexPrefix`, `rxHexPrefix`, `count` | SPI transfers of the board |
+| `display` | `part`, optional `on`, `litPixels`, `region: {x, y, w, h, litPixels}`, `sha256` | Picture of an OLED or LED matrix |
 | `noDamage` | `true` or `{ids?: [...]}` | Zero matching `damage` events |
 | `noWarnings` | `true` or `{allow?: [...]}` | Zero non-allowed warning events (`overcurrent_warning`, `pin_floating`, `pin_undefined`, `pin_conflict`, `ring_logic_level`, `wave_unwired`, `uart_unwired`, `scenario_error`, `part_error`, `elec_error`) |
 
@@ -150,7 +154,7 @@ Numeric ranges `{min?, max?}` are closed intervals (`min <= x <= max`) with fini
 
 ## Board Process Resource Limits (`rlimit`)
 
-Board process resource limits (`hub/src/board.rs`, applied via POSIX `setrlimit` in `pre_exec`) are **off by default** for `prism run` and `prism serve` (so long-running interactive or max-speed sessions are never killed by `SIGXCPU`), and **enabled automatically by `prism test`** via `RunOptions::board_limits`. Environment overrides apply in all modes (`run`, `serve`, and `test`).
+Board process resource limits (POSIX `setrlimit`) are **off by default** for `prism run` and `prism serve` (so long-running interactive or max-speed sessions are never killed by `SIGXCPU`), and **enabled automatically by `prism test`**. Environment overrides apply in all modes (`run`, `serve`, and `test`).
 
 | Limit | `prism run` / `prism serve` default | `prism test` default | Env Override (`0` disables) | Enforced on macOS |
 |---|---|---|---|---|

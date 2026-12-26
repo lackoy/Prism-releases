@@ -10,8 +10,8 @@ A part is a folder. Prism finds it by its `kind`:
 ```
 
 Folders searched, first match wins: the project's `"partsDirs"` (relative to the
-project file), then the built-in `parts/` folder of the repository (override with
-the `PRISM_PARTS` environment variable). No rebuild is needed to add a part.
+project file), then the parts inside the app
+(`Prism.app/Contents/Resources/parts`, which are also good examples to copy from). No rebuild is needed to add a part.
 
 ## part.json
 
@@ -58,7 +58,7 @@ These fields never change a simulation.
   `onScenario` reads.
 - `model3d`: a 3D model for the 3D view, a `.glb` file inside the part folder given as a relative
   path with `/` (`"models/body.glb"`; no `..`, not absolute). Reserved: the 3D view does not load it
-  yet and draws every part from its kind and footprint (`app/src/room3d/partShapes.ts`).
+  yet and draws every part from its kind and footprint.
 - `enclosure`: what a 3D-printed case needs from the part, `{"height": 15.1, "openings": [...], "defaultMode": "inside"}`.
   `height` (mm above the board, > 0) is optional; without it the 3D view's part height is used.
   `defaultMode` is optional: `inside` (default), `panel` or `external` (the part sits outside the case, e.g. a reed switch).
@@ -68,12 +68,17 @@ These fields never change a simulation.
   > 0; a circle uses `size[0]` as its diameter); `shape` is `circle` or `rect`; `kind` is `connector`, `sensor`,
   `light`, `control`, `vent` or `rf`. Built-in values come from the datasheets: LED 5 mm T-1 3/4, 6 x 6 tact switch
   plunger dia. 3.5, HC-SR501 dome dia. 23, HC-SR04 transducers dia. 16, DHT11 housing 12 x 15.5, WS2812 ring OD 44.5,
-  12 mm buzzers, SS12D00 lever slot 4 x 2 (along its travel; lever 2 x 4 mm per the SS12D00 datasheet), HC-SR04 transducers at x = 9 and 36, y = 9 as drawn in `partShapes.ts`, and for the XIAO ESP32-C3 the USB-C shell 9.0 x 3.2
+  12 mm buzzers, SS12D00 lever slot 4 x 2 (along its travel; lever 2 x 4 mm per the SS12D00 datasheet), HC-SR04 transducers at x = 9 and 36, y = 9, and for the XIAO ESP32-C3 the USB-C shell 9.0 x 3.2
   from the Seeed dimension drawing. Estimated, not from a datasheet: the HLK-LD2410 radar window 20 x 14 (the 22 x 16
   board less a 1 mm border, estimated from module photos, +-1 mm) and the DFPlayer Mini microSD slot 12 x 2.5 on the +x
   edge (card 11 x 1.0 plus clearance, estimated from module photos, +-1 mm).
 
-- `kicad`: what KiCad netlist export writes for the part (파일 → KiCad로 내보내기…, MCP `kicad_export`).
+- `bus`: for an I2C or SPI part, which pins are the bus, so that `onI2c` or `onSpi` is called:
+  `{"type": "i2c", "sda": "sda", "scl": "scl", "addresses": ["0x23", "0x5c"], "defaultAddress": "0x23", "power": ["vcc", "gnd"], "minVolts": 2.4}`
+  (the prop `addr` picks the address) or
+  `{"type": "spi", "sck": "clk", "mosi": "din", "miso": "do", "cs": "cs", "power": ["vcc", "gnd"]}` (`miso` and `cs` are
+  optional; `csActiveLow` is true unless given). Below `minVolts` (2.5 unless given) between the `power` pins the part does not answer.
+- `kicad`: what KiCad netlist export writes for the part (파일 → KiCad로 내보내기, MCP `kicad_export`).
   `{"footprints": [{"footprint": "Library:Name", "pins": {"1": "vcc", "2": "gnd"}}], "value": {"prop": "ohms"}}`:
   one KiCad component per footprint (reference `<id>`, or `<id>_1`, `<id>_2`, … for several, e.g. a module on two
   headers); `pins` maps KiCad pad numbers to the part's pins (pins left out have no pad); `footprint` is optional
@@ -138,6 +143,9 @@ export default {
                                   // an output and when it becomes one (the latched level), -1 = released to input; t in µs
   onUart(part, pin, bytes) {},    // the firmware sent bytes on a UART whose TX pin is on this part pin's net
   onPwm(part, pin, hz, duty) {},  // a board pin on this part pin's signal path (or in its connected component) changed PWM: duty 0..1, hz 0 = PWM released
+  onI2c(part, req) {},            // a transaction to this part's address: req {addr, dir: "read" | "write", data, rxLen, stop, repeatedStart};
+                                  // return {ack: true, data: [...]}; nothing or no `ack` = NACK
+  onSpi(part, req) {},            // a transfer while this part is selected: req {tx, mode, bitOrder, clockHz}; return {rx: [...]}
   onPixels(part, pin, bytes) {},  // WS2812 data (the bytes the RMT driver wrote) from a board pin on the signal path
 };
 ```
@@ -153,6 +161,7 @@ export default {
 | `part.out(pin, level)` | tell the other plug-in parts on `pin`'s signal path at once that it is now 0 or 1 (their `onPin`), or a PWM signal with this duty (their `onDuty(part, pin, duty)`), without waiting for a solve; change the circuit with `part.set` as well. At most 20000 signals per update, then `part_signal_loop` once |
 | `part.pixels(pin, bytes)` | send WS2812 bytes on to the parts on `pin`'s signal path (their `onPixels`, with `true` as a third argument) |
 | `part.uartWrite(pin, bytes)` | send bytes (plain array of integers 0–255; anything else throws) to the UART whose RX pin is on `pin`'s net; they arrive after their wire time at that UART's baud |
+| `part.display({width, height, format, pixels, on, brightness})` | show a picture on the part; `pixels` are bytes, `format` is `"mono1"` (default) or `"matrix8x8"` |
 | `part.tone(hz)` | sound this part as a square wave of `hz` (0 = stop) |
 | `part.play(file, volume)` | play an `.mp3` (`volume` 0..1) from the part's `sdDir`; returns its length in ms, or -1 if the file is missing or the part has no `sdDir` |
 | `part.stopSound()` | stop whatever this part is playing |
@@ -225,7 +234,7 @@ Limits: 16 MiB of memory and 50 ms of CPU time per call (time spent waiting whil
 other programs use the processor does not count, but a behaviour close to the limit may
 still pass on a fast machine and fail on a slow one). `Math.random`
 is seeded from the run seed and `Date` reports virtual time, so runs are reproducible.
-Event kinds the hub uses (`damage`, `led`, `board_*`, `pin_*`, `pwm`, `pwm_approx`, `pwm_read`, `sound`, `audio_muted`, …) cannot be emitted (the `dfplayer_` prefix is no longer reserved),
+Event kinds the hub uses (`damage`, `led`, `board_*`, `pin_*`, `pwm`, `pwm_approx`, `pwm_read`, `sound`, `audio_muted`, …) cannot be emitted,
 and the fields `t`, `kind`, `board`, `part` are set by the log. A module that throws,
 exceeds a limit or calls `part.set` with an unknown element is stopped and the
 event log gets `part_error {part, message}`; the simulation continues.
@@ -246,10 +255,31 @@ event log gets `part_error {part, message}`; the simulation continues.
 | `dht11` | `vcc`,`data`,`gnd` | `temperature` (25), `humidity` (50) | single-wire answer after a ≥ 18 ms LOW start; integer values; 5.1 kΩ pull-up |
 | `hcsr04` | `vcc`,`trig`,`echo`,`gnd` | `distanceCm` (100) | ≥ 10 µs trig: echo HIGH `distanceCm`·58 µs after 250 µs; 38 ms outside 2–400 cm |
 | `ld2410` | `vcc`,`tx`,`rx`,`gnd` | `state` (0 none, 1 moving, 2 still, 3 both), `moveCm`, `moveEnergy`, `stillCm`, `stillEnergy` | basic target frame on `tx` every 100 ms |
-| `hx711` | `vcc`,`gnd`,`dt`,`sck`,`e+`,`e-`,`a+`,`a-`,`b+`,`b-` | — | none yet (circuit only): ~1.5 mA supply, E+ from vcc through 10 Ω, E− to ground, high-impedance A/B, DT, SCK; the serial protocol is not modelled |
+| `hx711` | `vcc`,`gnd`,`dt`,`sck`,`e+`,`e-`,`a+`,`a-`,`b+`,`b-` | — | circuit only: ~1.5 mA supply, E+ from vcc through 10 Ω, E− to ground, high-impedance A/B, DT, SCK; the serial protocol is not modelled |
 | `load_cell` | `e+`,`e-`,`a+`,`a-` | `grams` (0, slider 0..1000), `capacityG` (1000) | 1 kΩ bridge, (A+ − A−)/E = 1 mV/V · grams/capacity |
 | `ahct125` | `1oe`,`1a`,`1y`,`2oe`,`2a`,`2y`,`gnd`,`3y`,`3a`,`3oe`,`4y`,`4a`,`4oe`,`vcc` (DIP-14 order) | — | none: Y = vcc through 25 Ω while OE < 0.8 V and A > 2.0 V, else 0 V (a disabled output is modelled low, not high-impedance) |
 | `capacitor`, `capacitor_polar` | `1`,`2` / `+`,`-` | `farads` (1e-7 / 1e-4) | charges and discharges over time in steps of 0.5 to 100 ms (backward Euler), so time constants from about 2 ms are right; faster ones settle within a step. Starts empty, except straight across a stiff supply (bypass capacitor): full. `cap_reversed` once below −1 V |
+
+### I2C, SPI and other parts
+
+| kind | what it does |
+|---|---|
+| `bh1750` | light sensor, I2C 0x23 or 0x5C; `lux` |
+| `bme280` | temperature, humidity and pressure, I2C 0x76 or 0x77; `temperature`, `humidity`, `pressure` (hPa) |
+| `mpu6050` | acceleration and rotation, I2C 0x68 or 0x69; `ax`, `ay`, `az` (g), `gx`, `gy`, `gz`, `temperature` |
+| `ssd1306` | 128×64 OLED, I2C 0x3C or 0x3D; `color` |
+| `mcp23017` | 16 more pins over I2C, 0x20 to 0x27; the bare chip, so the bus needs pull-ups |
+| `max7219` | 8×8 LED matrix over SPI; `color` |
+| `dht22` | as `dht11`, with tenths; `temperature`, `humidity` |
+| `diode` | 1N4148 |
+| `nmos` | 2N7000, conducts from about 1.6 V at the gate |
+| `pot` | `ohms` (10 kΩ), `position` 0 to 1 |
+| `joystick` | KY-023: `x`, `y` from -1 to 1, `pressed` |
+| `rotary_encoder` | KY-040 with a push button: `position`, `pressed` |
+| `relay` | module with one changeover contact; `activeLow` |
+| `rgb_led` | common cathode; shows the colour from the three currents |
+| `servo` | SG90: 544 to 2400 µs at about 50 Hz give 0 to 180° |
+| `soil_moisture` | `ao` falls as `moisture` rises; `do` goes LOW from `threshold` on |
 
 ### Parts for general electronics
 
@@ -274,7 +304,7 @@ event log gets `part_error {part, message}`; the simulation continues.
 | `pnp`, `pmos`, `tip120`, `zener`, `inductor`, `relay_dpdt`, `optocoupler_4n35`, `opamp_741`, `l293d` | SPICE models; an inductor is only its winding resistance (the solution is DC); a relay closes at 70 % and opens at 20 % of `volts` |
 | `lm393`, `lm339` | open-collector outputs: add a pull-up |
 | `timer_555`, `timer_556` | comparators at ⅓ and ⅔ of `vcc`, flip-flop and discharge switch; the period follows the resistors and capacitors around it, up to about 200 Hz |
-| `74hc00` … `74hc595`, `cd4511` | the chips' logic with real pin orders. Edges from firmware and from other logic chips count at full speed; edges that exist only in the solved circuit (a 555) at most one per 0.5 ms. A PWM input gives a plain gate the average output, also through several gates; clocked chips see no PWM |
+| `74hc00`, `02`, `04`, `08`, `10`, `11`, `14`, `20`, `21`, `27`, `32`, `73`, `74`, `75`, `86`, `93`, `132`, `283`, `595`, `4017` (each with `74hc` in front), `cd4511` | the chips' logic with real pin orders. Edges from firmware and from other logic chips count at full speed; edges that exist only in the solved circuit (a 555) at most one per 0.5 ms. A PWM input gives a plain gate the average output, also through several gates; clocked chips see no PWM |
 | `pcf8574` | I2C port with weak pull-ups and `int`; address 0x20 (`addr`), or 0x20 to 0x27 from `a0` to `a2` once one of them is wired |
 | `multimeter` | `mode` voltage (10 MΩ), current (0.1 Ω), resistance (3 V behind 10 kΩ, circuit without power); at most ten readings a second |
 | `function_generator` | sine, square, triangle up to 200 Hz, `volts` peak to peak around `offset`, 50 Ω |
