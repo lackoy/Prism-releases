@@ -1,4 +1,7 @@
-<p align="center"><img src="docs/brand/Prism_logo.png" alt="Prism" width="420"></p>
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/Prism_logo_dark.png">
+  <img src="docs/brand/Prism_logo.png" alt="Prism" width="300">
+</picture></p>
 
 # Prism (프리즘)
 
